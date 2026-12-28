@@ -1,0 +1,61 @@
+:root { --green: #00593a; --red: #d3173a; --yellow: #ffd23c; --cream: #fff6df; --ink: #1d1714; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #9ccbdc; color: var(--ink); font: 500 17px/1.4 "Baloo Da 2", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+#hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; background: var(--green); color: var(--cream); border: 3px solid var(--yellow); border-radius: 12px; padding: 6px 14px 8px; pointer-events: none; }
+#hud .score { display: flex; align-items: baseline; gap: 10px; font-weight: 800; font-size: 32px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#hud .score small { font-size: 16px; font-weight: 600; }
+#hud .need { font-weight: 600; font-size: 16px; color: var(--yellow); }
+#hud .balls { display: flex; gap: 4px; margin-top: 4px; }
+#hud .balls i { width: 21px; height: 21px; border-radius: 50%; background: #003d28; font: 700 13px/22px "Baloo Da 2"; text-align: center; }
+#hud .balls i.n6, #hud .balls i.n4 { background: var(--yellow); color: var(--ink); }
+#hud .balls i.nW { background: var(--red); }
+#hud .balls i:nth-child(7) { margin-left: 8px; }
+#info { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: rgba(29, 23, 20, .82); color: var(--cream); padding: 6px 16px; border-radius: 10px; pointer-events: none; text-align: center; width: max-content; max-width: 92vw; }
+#info b { color: var(--yellow); }
+#tools { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; display: flex; gap: 8px; z-index: 5; }
+#tools button { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 12px; background: var(--cream); font-weight: 700; }
+
+#ring { position: fixed; left: 0; top: 0; pointer-events: none; }
+#ring i, #ring b { position: absolute; width: 58px; height: 58px; left: -29px; top: -29px; border-radius: 50%; }
+#ring i { border: 7px solid #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }
+#ring b { border: 5px solid var(--red); }
+#ring.now b { border-color: var(--yellow); }
+
+#call { position: fixed; left: 0; right: 0; top: 21%; text-align: center; pointer-events: none; opacity: 0; color: var(--yellow); font-weight: 800; font-size: clamp(52px, 13vw, 128px); line-height: 1; -webkit-text-stroke: 10px var(--red); paint-order: stroke fill; }
+#call small { display: block; font-size: clamp(20px, 3.4vw, 32px); line-height: 1.5; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
+#call.on { opacity: 1; animation: pop .32s cubic-bezier(.2, 1.7, .4, 1); }
+#call.soft { font-size: clamp(38px, 7vw, 66px); color: #fff; -webkit-text-stroke-color: var(--green); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #call.on { animation: none; } }
+
+#screen { position: fixed; inset: 0; display: flex; align-items: center; padding: 20px clamp(16px, 6vw, 90px); overflow: auto; }
+#screen > * { margin: auto 0; }
+.loading { margin: auto !important; font-weight: 700; font-size: 22px; }
+h1 { font-weight: 800; font-size: clamp(66px, 13vw, 150px); line-height: 1.02; color: var(--yellow); -webkit-text-stroke: 14px var(--red); paint-order: stroke fill; }
+h1 span { display: block; color: #fff; -webkit-text-stroke-color: var(--green); }
+.sub { margin: 18px 0; font-size: 20px; font-weight: 600; color: #fff; background: var(--green); border-radius: 10px; padding: 6px 16px; width: max-content; max-width: 100%; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { background: var(--red); color: #fff; font-weight: 700; font-size: 21px; padding: 9px 26px; border-radius: 12px; border: 3px solid var(--yellow); }
+.btn:hover { background: #b10f2d; }
+.btn.alt { background: var(--cream); color: var(--ink); border-color: var(--green); }
+.btn.alt:hover { background: #fff; }
+.panel { background: var(--cream); border: 5px solid var(--green); border-radius: 18px; padding: clamp(16px, 3vw, 30px); width: min(780px, 100%); margin: auto !important; }
+.panel h2 { font-weight: 800; font-size: clamp(30px, 5vw, 46px); line-height: 1.05; color: var(--green); }
+.panel p { margin: 8px 0 16px; }
+.teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.teams button { background: var(--a); color: var(--b); border-radius: 14px; padding: 16px 14px; text-align: left; font-weight: 800; font-size: 25px; line-height: 1.15; border: 4px solid transparent; }
+.teams button:hover { border-color: var(--b); }
+.teams small { display: block; font-size: 16px; font-weight: 600; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 14px 24px; margin: 14px 0 20px; }
+.steps h3 { font-size: 21px; font-weight: 700; color: var(--red); }
+kbd { font: 700 15px "Baloo Da 2"; background: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 0 8px; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid #d9caa2; }
+th:first-child, td:first-child { text-align: left; }
+td small { color: #6d5a43; margin-left: 8px; font-size: 15px; }
+@media (max-width: 560px) { #hud { padding: 5px 10px 7px; } #hud .score { font-size: 26px; } #hud .balls { gap: 3px; } #hud .balls i { width: 14px; height: 14px; font-size: 10px; line-height: 15px; } .row .btn { flex: 1 1 auto; } }
