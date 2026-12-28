@@ -8,23 +8,44 @@ export const FLOOR = 3.1;
 export const STUMPS_Z = 0.6;
 export const BOWL_Z = -16;
 
-const COLORS = ['#e9c98f', '#8fc1b5', '#e5a18b', '#b9cfe0', '#e8dcc0', '#d8a9b5', '#a9c48b', '#f0c36a'];
-const SIGNS = ['মামা টি স্টল', 'রহমান স্টোর', 'ভাই ভাই হোটেল', 'নিউ ঢাকা টেইলার্স', 'জননী ফার্মেসী',
-  'মোবাইল সার্ভিসিং', 'শাপলা সেলুন', 'বিরিয়ানি হাউজ', 'পদ্মা ইলেকট্রনিক্স', 'বই বিতান'];
+const RICKSHAW = { kind: 'rickshaw', sx: 1.1, sy: 1.75, sz: 2.3 }, CNG = { kind: 'cng', sx: 1.4, sy: 1.75, sz: 2.6 };
+const CAR = { kind: 'car', sx: 1.6, sy: 1.35, sz: 3.5 }, CART = { kind: 'cart', sx: 1.1, sy: 1.95, sz: 1.7 };
+const STALL = { kind: 'stall', x: -4.5, z: -17, sx: 1.6, sy: 2.3, sz: 2.4 }; // the neighbours sit here on every street
 
-function build() {
-  const r = rng(71);
+// Every para has its own street. tall, shops and decks are the chances of a third floor, a row of shops and a
+// balcony. things are what stands in the street, and the ball bounces off them.
+export const PLACES = {
+  mirpur: { seed: 71, tall: 0.28, shops: 0.65, decks: 0.33,
+    colors: ['#e9c98f', '#8fc1b5', '#e5a18b', '#b9cfe0', '#e8dcc0', '#d8a9b5', '#a9c48b', '#f0c36a'],
+    signs: ['মামা টি স্টল', 'রহমান স্টোর', 'ভাই ভাই হোটেল', 'নিউ ঢাকা টেইলার্স', 'জননী ফার্মেসী', 'মোবাইল সার্ভিসিং', 'শাপলা সেলুন', 'বিরিয়ানি হাউজ', 'পদ্মা ইলেকট্রনিক্স', 'বই বিতান'],
+    things: [{ ...RICKSHAW, x: 4.55, z: -19 }, STALL, { ...CNG, x: -4.6, z: -34 }, { ...RICKSHAW, x: 4.55, z: -36 }] },
+  puran: { seed: 208, tall: 0.35, shops: 0.6, decks: 0.4,
+    colors: ['#b5583f', '#d0925a', '#9f4a3b', '#c9775a', '#d8ae78', '#a9604a', '#bf8450'],
+    signs: ['নবাবী বিরিয়ানি', 'বাকরখানি হাউজ', 'ঘুড়ি ঘর', 'আতর বিতান', 'শাঁখা ঘর', 'কাবাব ঘর', 'ঘাট ট্রেডার্স', 'মিষ্টি মুখ', 'বই বাঁধাই ঘর', 'পুরান ফার্মেসী'],
+    things: [{ ...RICKSHAW, x: 4.55, z: -19 }, STALL, { ...RICKSHAW, x: -4.55, z: -34 }, { ...RICKSHAW, x: 4.55, z: -36 }] },
+  dhanmondi: { seed: 415, tall: 0.15, shops: 0.35, decks: 0.4,
+    colors: ['#f3eee0', '#e4e9dc', '#f0e2cb', '#d9e4e2', '#f6f0e6', '#e6d9c6'],
+    signs: ['লেকপাড় ক্যাফে', 'সবুজ নার্সারি', 'আর্ট গ্যালারি', 'গানের স্কুল', 'বইয়ের আড্ডা', 'ফুলের দোকান', 'কফি আড্ডা', 'ছায়ানীড় স্টোর'],
+    things: [{ ...CART, x: 4.55, z: -19 }, STALL, { ...CAR, x: -4.55, z: -34 }, { ...RICKSHAW, x: 4.55, z: -36 }] },
+  uttara: { seed: 632, tall: 0.5, shops: 0.5, decks: 0.35,
+    colors: ['#d5dade', '#aebcc6', '#e9ebea', '#8fa3b0', '#c9cfcc', '#bcc9d4'],
+    signs: ['সিটি সুপার শপ', 'মডার্ন ফার্মেসী', 'সেক্টর বেকারি', 'মোবাইল জোন', 'ফিটনেস জিম', 'স্কাই ট্রাভেলস', 'টেক সার্ভিস', 'বার্গার পয়েন্ট', 'নিউ ফ্যাশন'],
+    things: [{ ...CAR, x: 4.55, z: -19 }, STALL, { ...CNG, x: -4.6, z: -34 }, { ...CAR, x: 4.55, z: -36 }] },
+};
+
+function build({ seed, tall, shops, decks, colors, signs }) {
+  const r = rng(seed);
   const out = [];
   let sign = 0;
   for (const side of [-1, 1]) {
     let z = 14, i = side > 0 ? 3 : 0;
     while (z > -54) {
       const w = r.range(7, 10.5), z1 = z - w;
-      const floors = r() < 0.28 ? 3 : 2;
-      const b = { side, z0: z, z1, floors, h: floors * FLOOR + 0.7, color: COLORS[i++ % COLORS.length], windows: [], balconies: [], shutters: [], doors: [], sign: '' };
+      const floors = r() < tall ? 3 : 2;
+      const b = { side, z0: z, z1, floors, h: floors * FLOOR + 0.7, color: colors[i++ % colors.length], windows: [], balconies: [], shutters: [], doors: [], sign: '' };
       const cols = Math.floor(w / 2.9), step = w / cols;
-      const shop = r() < 0.65;
-      if (shop) b.sign = SIGNS[sign++ % SIGNS.length];
+      const shop = r() < shops;
+      if (shop) b.sign = signs[sign++ % signs.length];
       for (let c = 0; c < cols; c++) {
         const cz = z - step * (c + 0.5);
         if (shop) b.shutters.push({ z: cz, w: step - 0.5, open: r() < 0.4 });
@@ -32,7 +53,7 @@ function build() {
         else b.windows.push({ z: cz, y: 1.75, w: 1.2, h: 1.2 });
         for (let f = 1; f < floors; f++) {
           const base = f * FLOOR;
-          if (r() < 0.33) b.balconies.push({ z: cz, y: base, w: step - 0.5, d: 0.6, h: 1.05 });
+          if (r() < decks) b.balconies.push({ z: cz, y: base, w: step - 0.5, d: 0.6, h: 1.05 });
           else b.windows.push({ z: cz, y: base + 1.65, w: 1.3, h: 1.35 });
         }
       }
@@ -42,15 +63,18 @@ function build() {
   }
   return out;
 }
-export const BUILDINGS = build();
-export const WINDOWS = BUILDINGS.flatMap(b => b.windows.map(w => Object.assign(w, { side: b.side })));
+const streets = {};
+export function streetOf(id) {
+  if (!streets[id]) {
+    const buildings = build(PLACES[id]);
+    streets[id] = { buildings, windows: buildings.flatMap(b => b.windows.map(w => Object.assign(w, { side: b.side }))), obstacles: PLACES[id].things };
+  }
+  return streets[id];
+}
+
+// The street in play. The physics reads these, so setStreet has to be called before a ball is bowled there.
+export let BUILDINGS, WINDOWS, OBSTACLES;
+export function setStreet(id) { ({ buildings: BUILDINGS, windows: WINDOWS, obstacles: OBSTACLES } = streetOf(id)); }
+setStreet('mirpur');
 
 export const buildingAt = (side, z) => BUILDINGS.find(b => b.side === side && z <= b.z0 && z > b.z1);
-
-// Things standing in the street that the ball bounces off.
-export const OBSTACLES = [
-  { kind: 'rickshaw', x: 4.55, z: -19, sx: 1.1, sy: 1.75, sz: 2.3 },
-  { kind: 'stall', x: -4.5, z: -17, sx: 1.6, sy: 2.3, sz: 2.4 },
-  { kind: 'cng', x: -4.6, z: -34, sx: 1.4, sy: 1.75, sz: 2.6 },
-  { kind: 'rickshaw', x: 4.55, z: -36, sx: 1.1, sy: 1.75, sz: 2.3 },
-];

@@ -14,14 +14,21 @@ const TYPES = {
   leg: { name: 'Leg spin', speed: [11, 12], turn: 0.6 },
 };
 
-export function delivery(seed) {
+// style is how the bowling side plays: { bowl: weights for each type, pace: speed multiplier, turn: spin multiplier }.
+function weighted(r, weights) {
+  const list = Object.entries(weights);
+  let k = r() * list.reduce((sum, [, w]) => sum + w, 0);
+  for (const [type, w] of list) if ((k -= w) < 0) return type;
+  return list[list.length - 1][0];
+}
+export function delivery(seed, style = {}) {
   const r = rng(seed);
-  const type = r.pick(Object.keys(TYPES)), T = TYPES[type];
-  const speed = r.range(...T.speed);
+  const type = style.bowl ? weighted(r, style.bowl) : r.pick(Object.keys(TYPES)), T = TYPES[type];
+  const speed = r.range(...T.speed) * (style.pace || 1);
   const from = { x: 0.35, y: 2.05, z: BOWL_Z };
   const zB = r.range(-5.2, -3.6);
   const xHit = r.range(-0.12, 0.3);
-  const xB = xHit - T.turn * r.range(0.6, 1);
+  const xB = xHit - T.turn * (style.turn || 1) * r.range(0.6, 1);
   const yHit = r.range(0.35, 0.62);
   const tB = (zB - from.z) / speed;
   const after = speed * 0.92, tA = (HIT_Z - zB) / after;
@@ -69,9 +76,11 @@ const RUN = 5.4, REACH = 0.95, LEG = 1.9;
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // One ball after it leaves the bat. Always stepped by STEP, so the same seed gives the same play.
+// skill is the fielding side: above 1 they run faster and hold more.
 export class Play {
-  constructor(start, vel, seed) {
+  constructor(start, vel, seed, skill = 1) {
     this.r = rng(seed);
+    this.skill = skill;
     this.pos = { ...start };
     this.vel = { ...vel };
     this.t = 0;
@@ -174,13 +183,13 @@ export class Play {
       if (this.t < 0.3) return;
       if (i === best) {
         const d = flat(m, to);
-        if (d > 0.15) { const s = Math.min(d, RUN * STEP); m.x += (to.x - m.x) / d * s; m.z += (to.z - m.z) / d * s; m.running = d > 0.3; }
+        if (d > 0.15) { const s = Math.min(d, RUN * (1 + (this.skill - 1) * 0.6) * STEP); m.x += (to.x - m.x) / d * s; m.z += (to.z - m.z) / d * s; m.running = d > 0.3; }
       }
       if (this.outcome || flat(m, p) > REACH || p.y > 2.3 || this.t - m.tried < 0.7) return;
       m.tried = this.t; // one try, then a moment to recover
       const air = !this.bounced && !this.offWall;
       const chance = air ? (speed > 19 ? 0.35 : 0.88) : speed > 16 ? 0.22 : speed > 10 ? 0.5 : 0.95;
-      if (this.r() > chance) {
+      if (this.r() > Math.min(0.97, chance * this.skill)) {
         this.event(air ? 'drop' : 'misfield');
         const slow = air ? 0.45 : 0.8;
         v.x *= slow; v.z *= slow; v.y = Math.min(v.y, 1);
@@ -197,8 +206,8 @@ export class Play {
 }
 
 // Run a play to its end without drawing it. The game uses this to know how many runs to show.
-export function foresee(start, vel, seed) {
-  const p = new Play(start, vel, seed);
+export function foresee(start, vel, seed, skill = 1) {
+  const p = new Play(start, vel, seed, skill);
   while (!p.outcome) p.step();
   return p.outcome;
 }
