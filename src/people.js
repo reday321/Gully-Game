@@ -310,8 +310,8 @@ export class Person {
       this.from = this.how && { y: this.hips.position.y, turns: this.joints.map(j => j.quaternion.clone()) };
       this.mix = this.how ? 0 : 1;
       this.how = how;
-      this.feel({ cheer: 'shout', hold: 'happy', sad: 'sad', sit: 'happy' }[how] || 'calm');
-      if (this.skirt) this.skirt.visible = how !== 'sit';
+      this.feel({ cheer: 'shout', hold: 'happy', sad: 'sad', sit: 'happy', ride: 'happy' }[how] || 'calm');
+      if (this.skirt) this.skirt.visible = how !== 'sit' && how !== 'ride';
     }
     this.hips.position.y = HIP - drop;
     this.hips.rotation.set(0, sway, 0);
@@ -342,6 +342,12 @@ export class Person {
     const s = Math.sin(this.t), c = Math.cos(this.t);
     this.pose('run', dt, { drop: 0.05 - Math.abs(c) * 0.05, lean: 0.22, twist: s * 0.16, sway: -s * 0.12, side: c * 0.03, aL: [s * 0.95, 0.12, -1.4 - s * 0.2], aR: [-s * 0.95, -0.12, -1.4 + s * 0.2], lL: [-s * 0.85 - 0.12, 0.35 + Math.max(0, c) * 1.25], lR: [s * 0.85 - 0.12, 0.35 + Math.max(0, -c) * 1.25] });
   }
+  walk(dt, speed = 1.3, stoop = 0) {
+    this.t += dt * speed * 4.3;
+    const s = Math.sin(this.t), c = Math.cos(this.t);
+    this.pose('walk', dt, { drop: 0.03 - Math.abs(c) * 0.02, lean: 0.04 + stoop, nod: stoop * 0.3, twist: s * 0.06, sway: -s * 0.06, aL: [s * 0.45, 0.1, -0.3], aR: [-s * 0.45, -0.1, -0.3], lL: [-s * 0.42 - 0.04, 0.12 + Math.max(0, c) * 0.6], lR: [s * 0.42 - 0.04, 0.12 + Math.max(0, -c) * 0.6] });
+  }
+  ride(dt) { this.t += dt; this.pose('ride', dt, { lean: 0.22, look: Math.sin(this.t * 0.8) * 0.2, aL: [-1.15, 0.12, -0.3], aR: [-1.15, -0.12, -0.3], lL: [-1.25, 1.35], lR: [-1.25, 1.35], spread: 0.16 }); }
   cheer(dt) { // everybody has their own way: both arms up, a fist in the air, or clapping overhead
     this.t += dt * 9;
     const j = Math.abs(Math.sin(this.t)), legs = { drop: 0.05 - j * 0.24, lL: [-0.3 * (1 - j), 0.6 * (1 - j)], lR: [-0.3 * (1 - j), 0.6 * (1 - j)], nod: -0.12 };
@@ -366,6 +372,62 @@ export class Person {
     arm.a.quaternion.setFromUnitVectors(DOWN, elbow);
     const fore = to.multiplyScalar(d).addScaledVector(elbow, -ARM).normalize();
     arm.b.quaternion.setFromUnitVectors(DOWN, fore.applyQuaternion(arm.a.quaternion.clone().invert()));
+  }
+}
+
+// An umbrella on its own handle, held up at the left side. It is only out in the rain.
+export function umbrella(color) {
+  const g = new THREE.Group(), add = (s, c, y) => { const m = new THREE.Mesh(s, mat(c)); m.position.y = y; m.castShadow = true; g.add(m); };
+  add(shape('stick', () => new THREE.CylinderGeometry(0.011, 0.011, 1.15, 6)), '#3b2a20', 1.62);
+  add(shape('canopy', () => new THREE.ConeGeometry(0.62, 0.26, 10)), color, 2.2);
+  g.position.set(0.3, 0, 0.22);
+  g.visible = false;
+  return g;
+}
+
+// Chacha from the tea stall, who is always the umpire. He faces the batter.
+export class Umpire extends Person {
+  constructor() {
+    super({ shirt: '#f7f2e4', lungi: '#2f6f5e', trim: '#d3173a', skin: '#7a4a30', hair: '#cfc9c0', beard: true, glasses: true, style: 4, belly: 0.035, build: 1.05 });
+    const add = (joint, g, color, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(g, mat(color)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; joint.add(m); return m; };
+    for (const s of [-1, 1]) { // a gamcha round his neck
+      add(this.torso, box(0.07, 0.3, 0.012), '#d3173a', s * 0.085, 0.36, 0.15, -0.06, s * -0.05);
+      for (const y of [0.24, 0.27]) add(this.torso, box(0.072, 0.012, 0.014), '#fff6df', s * 0.087, y, 0.153);
+    }
+    add(this.torso, shape('gamcha', () => new THREE.TorusGeometry(0.1, 0.026, 7, 18).rotateX(Math.PI / 2)), '#d3173a', 0, 0.525, 0.01, 0.2);
+    this.finger = add(this.handR, pill(0.0098, 0.06), '#7a4a30', 0, -0.115, 0.02);
+    this.finger.visible = false;
+    this.umbrella = umbrella('#23262b');
+    this.root.add(this.umbrella);
+    this.mood = 0;     // below 0 is cross, above 0 is pleased
+    this.busy = false; // true while the match script is posing him
+  }
+  shelter(up = 0) { this.umbrella.position.y = up; if (this.umbrella.visible) this.reach(this.armL, V(0.3, 1.2 + up, 0.22)); }
+  // Hands behind his back, following the ball. at is where the ball is, if it is out.
+  watch(dt, at) {
+    this.t += dt;
+    const p = this.root.position, look = at ? Math.max(-1.2, Math.min(1.2, Math.atan2(at.x - p.x, at.z - p.z))) : Math.sin(this.t * 0.4) * 0.4;
+    this.finger.visible = false;
+    this.pose('watch', dt, { drop: 0.01, lean: 0.1 + Math.sin(this.t * 1.8) * 0.012, look, aL: [0.5, -0.3, -0.15], aR: [0.5, 0.3, -0.15], lL: [-0.05, 0.1], lR: [-0.05, 0.1], spread: 0.07 });
+    this.feel(this.mood > 0 ? 'happy' : this.mood < 0 ? 'sad' : 'calm');
+    this.shelter();
+  }
+  duck(dt) { this.t += dt; this.finger.visible = false; this.pose('duck', dt, { drop: 0.34, lean: 0.75, nod: 0.3, aL: [-2.3, 0.35, -1.7], aR: [-2.3, -0.35, -1.7], lL: [-0.95, 1.6], lR: [-0.95, 1.6], spread: 0.12 }); this.feel('shout'); }
+  // t is the time since the signal began. kind: 'four', 'six', 'out', 'stop' for traffic, or his answer, 'yes' or 'no'.
+  signal(dt, kind, t) {
+    this.t += dt;
+    const still = { lL: [-0.04, 0.08], lR: [-0.04, 0.08], spread: 0.06, aL: [0.08, 0.1, -0.3] };
+    const think = kind === 'out' && t < 0.6;
+    if (kind === 'six') this.pose('six', dt, { ...still, lean: -0.04, nod: -0.12, aL: [-3, 0.16, -0.06], aR: [-3, -0.16, -0.06] });
+    else if (kind === 'four') this.pose('four', dt, { ...still, twist: Math.sin(t * 8) * 0.12, aR: [-1.35, -0.05 + Math.sin(t * 8) * 0.75, -0.12] });
+    else if (think) this.pose('think', dt, { ...still, nod: 0.1, aR: [-1.05, 0.3, -2.15] });
+    else if (kind === 'out') this.pose('out', dt, { ...still, nod: -0.05, aR: [-3, -0.06, -0.05] });
+    else if (kind === 'stop') this.pose('stop', dt, { ...still, lean: 0.06, aL: [-1.3, -0.12, -2.05], aR: [-1.5, -0.75, -0.05] }); // whistle in one hand, the other held out
+    else if (kind === 'yes') this.pose('yes', dt, { ...still, nod: 0.1 + Math.sin(t * 9) * 0.16, aR: [-0.9, -0.05, -1.1] });
+    else this.pose('no', dt, { ...still, look: Math.sin(t * 9) * 0.4, aR: [-1.5, Math.sin(t * 11) * 0.22, -1.2] });
+    this.finger.visible = (kind === 'out' && !think) || kind === 'no';
+    this.feel({ six: 'happy', four: 'happy', yes: 'happy', stop: 'shout', no: 'sad' }[kind] || 'calm');
+    this.shelter(kind === 'six' ? 0.5 : 0);
   }
 }
 

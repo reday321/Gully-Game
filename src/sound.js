@@ -62,6 +62,9 @@ function play() {
       tone(SCALE[note] * 2, 0.018, beat * 1.5, 'sine', 0, 1, band, due);
     }
     if (sky === 'night' && step % 24 === 5) for (const d of [0, 0.07, 0.14]) tone(4300, 0.02, 0.04, 'sine', d, 1, out, due); // crickets
+    if (sky === 'evening' && step % 22 === 7) for (const d of [0, 0.09, 0.2]) tone(2500 + (step * 37 % 700), 0.022, 0.07, 'sine', d, 1.25, out, due); // birds going home
+    if (sky === 'rain' && step % 150 === 90) { hiss(120, 0.5, 0.5, false, 'lowpass').gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.9); tone(52, 0.3, 1.8, 'sine', 0.1, 0.6); } // thunder
+    if (sky === 'day' && step % 170 === 60) for (const d of [0, 0.13]) tone(2100, 0.03, 0.25, 'sine', d, 1, out, due); // a rickshaw bell somewhere
   }
 }
 export const sfx = {
@@ -74,6 +77,18 @@ export const sfx = {
   bell() { for (const d of [0, 0.14, 0.28]) { tone(2300, 0.14, 0.3, 'sine', d); tone(3450, 0.07, 0.25, 'sine', d); } },
   cheer(size = 1) { if (!ctx) return; const t = ctx.currentTime; crowd.gain.cancelScheduledValues(t); crowd.gain.setTargetAtTime(0.55 * size, t, 0.12); crowd.gain.setTargetAtTime(0.025, t + 1.3 * size + 0.4, 0.6); },
   groan() { tone(230, 0.2, 0.8, 'sawtooth', 0, 0.55); tone(175, 0.2, 0.9, 'sawtooth', 0.05, 0.55); },
+  rustle() { for (const d of [0, 110, 240]) setTimeout(() => burst(3200, 0.6, 0.35, 0.22), d); },
+  leaves() { burst(2400, 0.5, 0.4, 0.3); },
+  splash() { burst(700, 0.5, 1, 0.5); burst(2600, 0.6, 0.5, 0.35); tone(240, 0.3, 0.3, 'sine', 0.05, 0.4); },
+  thud() { tone(130, 0.6, 0.18, 'sine', 0, 0.5); burst(400, 1, 0.5, 0.12); },
+  clang() { for (const [f, v] of [[610, 0.4], [1130, 0.25], [1790, 0.15]]) tone(f, v, 0.9, 'triangle', 0, 0.98); burst(1200, 1, 0.7, 0.12); },
+  train() { burst(170, 0.7, 0.5, 1.9, 'lowpass'); for (let i = 0; i < 6; i++) tone(70, 0.12, 0.12, 'triangle', i * 0.3, 0.7); },
+  whistle() { for (let i = 0; i < 13; i++) tone(2650 + (i % 2) * 260, 0.12, 0.06, 'sine', i * 0.04); },
+  horn(kind) { if (kind === 'rickshaw') return sfx.bell(); for (const d of [0, 0.28]) { tone(kind === 'bike' ? 520 : 390, 0.12, 0.2, 'square', d); tone(kind === 'bike' ? 655 : 490, 0.1, 0.2, 'square', d); } },
+  engine(kind) { if (kind === 'rickshaw') return; for (let i = 0; i < 16; i++) tone(kind === 'car' ? 62 : 95, 0.14, 0.24, 'sawtooth', i * 0.2, 0.85); },
+  bark() { for (const d of [0, 0.22]) { tone(420, 0.35, 0.12, 'sawtooth', d, 0.5); setTimeout(() => burst(900, 1, 0.4, 0.1), d * 1000); } },
+  mother() { tone(520, 0.2, 0.32, 'triangle', 0, 1.28); tone(690, 0.22, 0.95, 'triangle', 0.36, 0.72); }, // a call from the balcony, the last note held
+  power(on) { if (on) tone(110, 0.3, 0.5, 'triangle', 0, 2.2); else { tone(240, 0.3, 0.7, 'triangle', 0, 0.2); burst(3000, 2, 0.3, 0.1); } },
   swish() { burst(900, 0.5, 0.5, 0.35); },
   fanfare() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => { tone(f, 0.22, i > 4 ? 0.7 : 0.2, 'triangle', i * 0.14); tone(f / 2, 0.1, 0.2, 'square', i * 0.14); }); },
   dhol() { for (const [d, f] of [[0, 90], [0.18, 160], [0.27, 160], [0.45, 90], [0.63, 170], [0.72, 90]]) { tone(f, 0.7, 0.2, 'sine', d, 0.6); } },

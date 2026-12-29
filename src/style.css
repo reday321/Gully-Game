@@ -12,14 +12,19 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #hud .score small { font-size: 16px; font-weight: 600; }
 #hud .need { font-weight: 600; font-size: 16px; color: var(--yellow); }
 #hud .balls { display: flex; gap: 4px; margin-top: 4px; }
-#hud .balls i { width: 21px; height: 21px; border-radius: 50%; background: #003d28; font: 700 13px/22px "Baloo Da 2"; text-align: center; }
-#hud .balls i.n6, #hud .balls i.n4 { background: var(--yellow); color: var(--ink); }
+#hud .balls i { width: 21px; height: 21px; border-radius: 50%; background: #003d28; font: 700 13px/18px "Baloo Da 2"; text-align: center; border: 2px solid rgba(255, 246, 223, .45); }
+#hud .balls i.due { border-color: var(--yellow); background: transparent; }
+#hud .balls i.n6, #hud .balls i.n4 { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
 #hud .balls i.nW { background: var(--red); }
 #hud .balls i:nth-child(7) { margin-left: 8px; }
 #info { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: rgba(29, 23, 20, .82); color: var(--cream); padding: 6px 16px; border-radius: 10px; pointer-events: none; text-align: center; width: max-content; max-width: 92vw; }
 #info b { color: var(--yellow); }
 #talk { position: fixed; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 48px); left: 50%; transform: translateX(-50%); background: var(--cream); border: 3px solid var(--green); border-radius: 14px; padding: 4px 14px 4px 6px; pointer-events: none; font-weight: 600; width: max-content; max-width: 94vw; text-align: center; }
 #talk b { display: inline-block; background: var(--red); color: #fff; font-size: 13px; border-radius: 9px; padding: 1px 9px; margin-right: 9px; vertical-align: 1px; }
+#hud .mum { font-weight: 700; font-size: 15px; background: var(--red); color: #fff; border-radius: 7px; padding: 0 8px; margin-top: 4px; width: max-content; max-width: 100%; }
+#hud .mood { width: 24px; height: 24px; float: right; margin-left: 12px; }
+#plea { position: fixed; left: 0; right: 0; bottom: max(120px, calc(env(safe-area-inset-bottom) + 112px)); display: flex; justify-content: center; pointer-events: none; z-index: 4; }
+#plea .btn { pointer-events: auto; font-size: clamp(22px, 4vw, 30px); padding: 12px 30px; }
 #replay { position: fixed; top: max(74px, calc(env(safe-area-inset-top) + 62px)); right: 12px; background: var(--red); color: #fff; font-weight: 800; font-size: 20px; line-height: 1.1; letter-spacing: .08em; text-transform: uppercase; padding: 6px 14px; border-radius: 10px; border: 3px solid #fff; pointer-events: none; text-align: center; animation: blink 1s steps(2, jump-none) infinite; }
 #replay small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 @keyframes blink { from { opacity: 1; } to { opacity: .6; } }
@@ -58,8 +63,11 @@ h1 span { display: block; color: #fff; -webkit-text-stroke-color: var(--green); 
 .teams button { background: var(--a); color: var(--b); border-radius: 14px; padding: 16px 14px; text-align: left; font-weight: 800; font-size: 25px; line-height: 1.15; border: 4px solid transparent; }
 .teams button:hover { border-color: var(--b); }
 .teams small { display: block; font-size: 16px; font-weight: 600; }
-.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 14px 24px; margin: 14px 0 20px; }
+.next p + p { margin-top: 2px; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(205px, 40%), 1fr)); gap: 14px 24px; margin: 14px 0 20px; }
 .steps h3 { font-size: 21px; font-weight: 700; color: var(--red); }
+.grounds { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 3px; }
+.modes small { font-weight: 500; line-height: 1.3; margin-top: 4px; }
 kbd { font: 700 15px "Baloo Da 2"; background: #fff; border: 2px solid var(--ink); border-radius: 6px; padding: 0 8px; }
 table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid #d9caa2; }
@@ -82,4 +90,4 @@ table.lg tr.me td { background: #ffe9a6; font-weight: 700; }
 .games .dot { width: 10px; height: 10px; border-width: 2px; margin-right: 4px; }
 .cup { width: 84px; height: 84px; float: right; margin: -6px 0 6px 12px; }
 @media (max-width: 560px) { table.lg td small { display: none; } table.lg th, table.lg td { padding: 4px 5px; } #talk { font-size: 15px; } }
-@media (max-width: 560px) { #hud { padding: 5px 10px 7px; } #hud .score { font-size: 26px; } #hud .balls { gap: 3px; } #hud .balls i { width: 14px; height: 14px; font-size: 10px; line-height: 15px; } .row .btn { flex: 1 1 auto; } }
+@media (max-width: 560px) { #hud { padding: 5px 10px 7px; } #hud .score { font-size: 26px; } #hud .balls { gap: 3px; } #hud .balls i { width: 14px; height: 14px; font-size: 9px; line-height: 11px; border-width: 1.5px; } .row .btn { flex: 1 1 auto; } }
